@@ -467,6 +467,8 @@ def get_events(start, end, filters=None):
 	from frappe.desk.calendar import get_event_conditions
 
 	conditions = get_event_conditions("Timesheet", filters)
+	# FIX MorezMartin: les % des filtres LIKE cassent mogrify MySQLdb (ProgrammingError)
+	conditions = conditions.replace("%", "%%")
 
 	return frappe.db.sql(
 		"""select `tabTimesheet Detail`.name as name,
