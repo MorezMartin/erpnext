@@ -1691,7 +1691,7 @@ def get_events(start, end, filters=None):
 	"""
 	from frappe.desk.calendar import get_event_conditions
 
-	conditions = get_event_conditions("Sales Order", filters)
+	conditions = get_event_conditions("Sales Order", filters).replace("%", "%%")  # CAL-FFIX-2026: wildcards like -> mogrify-safe
 
 	data = frappe.db.sql(
 		f"""
