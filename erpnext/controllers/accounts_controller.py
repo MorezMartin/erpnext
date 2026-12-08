@@ -690,16 +690,18 @@ class AccountsController(TransactionBase):
 		self.validate_party_contact(party, party_type)
 
 	def validate_party_address(self, party, party_type, billing_address, shipping_address=None):
-		if billing_address or shipping_address:
+		# GATE-SHIPPING-ADDRESS-FREE-OK
+		# L'adresse de LIVRAISON est volontairement libre : MH Receptions livre a
+		# des chantiers/sites qui ne sont pas des adresses du client. L'adresse de
+		# FACTURATION reste, elle, obligatoirement liee au client.
+		if billing_address:
 			party_address = frappe.get_all(
 				"Dynamic Link",
 				{"link_doctype": party_type, "link_name": party, "parenttype": "Address"},
 				pluck="parent",
 			)
-			if billing_address and billing_address not in party_address:
+			if billing_address not in party_address:
 				frappe.throw(_("Billing Address does not belong to the {0}").format(party))
-			elif shipping_address and shipping_address not in party_address:
-				frappe.throw(_("Shipping Address does not belong to the {0}").format(party))
 
 	def validate_party_contact(self, party, party_type):
 		if self.get("contact_person"):

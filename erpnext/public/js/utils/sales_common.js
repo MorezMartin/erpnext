@@ -51,7 +51,8 @@ erpnext.sales_common = {
 				me.frm.set_query("contact_person", erpnext.queries.contact_query);
 				me.frm.set_query("company_contact_person", erpnext.queries.company_contact_query);
 				me.frm.set_query("customer_address", erpnext.queries.address_query);
-				me.frm.set_query("shipping_address_name", erpnext.queries.address_query);
+				// GATE-SHIPPING-ADDRESS-FREE-OK — livraison libre, facturation filtree
+				me.frm.set_query("shipping_address_name", erpnext.queries.free_address_query);
 				me.frm.set_query("dispatch_address_name", erpnext.queries.dispatch_address_query);
 				me.frm.set_query("company_address", erpnext.queries.company_address_query);
 
