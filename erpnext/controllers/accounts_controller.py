@@ -2852,8 +2852,17 @@ class AccountsController(TransactionBase):
 				if self.get("payment_terms_template"):
 					self.ignore_default_payment_terms_template = 1
 			elif self.get("payment_terms_template"):
+				# GATE-PAYMENT-TERMS-DELIVERY-CHAIN
+				# Un terme peut se calculer depuis la date de livraison (acomptes
+				# avant livraison) : sans ceci, il retombait sur posting_date.
+				_delivery_date = self.get("delivery_date")
+				if not _delivery_date:
+					items = self.get("items") or []
+					dates = [d.get("delivery_date") for d in items if d.get("delivery_date")]
+					_delivery_date = max(dates) if dates else None
 				data = _get_payment_terms(
-					self.payment_terms_template, posting_date, grand_total, base_grand_total
+					self.payment_terms_template, posting_date, grand_total,
+					base_grand_total, None, _delivery_date
 				)
 				for item in data:
 					self.append("payment_schedule", item)
@@ -3009,15 +3018,12 @@ class AccountsController(TransactionBase):
 			if not flt(d.discount):
 				d.discount_date = None
 			d.validate_from_to_dates("discount_date", "due_date")
-			if self.doctype in ["Sales Order", "Quotation"] and getdate(d.due_date) < getdate(
-				self.transaction_date
-			):
-				frappe.throw(
-					_("Row {0}: Due Date in the Payment Terms table cannot be before Posting Date").format(
-						d.idx
-					)
-				)
-			elif d.due_date in dates:
+			# GATE-PAYMENT-TERMS-DELIVERY-CHAIN
+			# La borne "echeance >= date du document" est retiree : elle interdit
+			# par construction un acompte "30% a 3 mois avant livraison", qui est
+			# legitimement anterieur a la commande. Le `elif` devient `if` pour
+			# garder le controle des doublons.
+			if d.due_date in dates:
 				li.append(_("{0} in row {1}").format(d.due_date, d.idx))
 			dates.append(d.due_date)
 
@@ -3887,7 +3893,9 @@ def get_payment_terms(
 	grand_total: float | int | str | None = None,
 	base_grand_total: float | int | str | None = None,
 	bill_date: str | date | datetime | None = None,
+	delivery_date: str | date | datetime | None = None,
 ):
+	# GATE-PAYMENT-TERMS-DELIVERY-CHAIN
 	if not terms_template:
 		return
 
@@ -3895,20 +3903,61 @@ def get_payment_terms(
 	if not frappe.has_permission("Payment Terms Template", "read", doc=terms_template):
 		_refuse()
 
-	return _get_payment_terms(terms_template, posting_date, grand_total, base_grand_total, bill_date)
+	return _get_payment_terms(
+		terms_template, posting_date, grand_total, base_grand_total, bill_date, delivery_date
+	)
 
 
 def _get_payment_terms(
-	terms_template, posting_date=None, grand_total=None, base_grand_total=None, bill_date=None
+	terms_template,
+	posting_date=None,
+	grand_total=None,
+	base_grand_total=None,
+	bill_date=None,
+	delivery_date=None,
 ):
+	# GATE-PAYMENT-TERMS-DELIVERY-CHAIN
+	# `delivery_date` etait perdu ici : il n'existait ni en signature ni dans
+	# l'appel a get_payment_term_details. Resultat : un terme base sur la date de
+	# livraison retombait sur posting_date (mesure : -90 rendait -90 depuis la
+	# commande au lieu de la livraison). On le propage.
 	if not terms_template:
 		return
 
 	terms_doc = frappe.get_doc("Payment Terms Template", terms_template)
 
+	# GATE-PAYMENT-TERMS-DELIVERY-CHAIN
+	# Le `get_payment_term_details` du module courant est la version upstream
+	# (5 arguments, sans base livraison ni jours signes). La version
+	# d'erpnext_france porte la logique voulue : on la resout a l'execution.
+	# `override_whitelisted_methods` ne s'applique qu'aux appels HTTP, pas ici.
+	try:
+		from erpnext_france.controllers.party import (
+			get_payment_term_details as _gpd_payment_terms,
+		)
+	except Exception:
+		_gpd_payment_terms = get_payment_term_details
+
 	schedule = []
-	for d in terms_doc.get("terms"):
-		term_details = get_payment_term_details(d, posting_date, grand_total, base_grand_total, bill_date)
+	# GATE-PAYMENT-TERMS-DELIVERY-CHAIN
+	# Le CHOIX DE LA TABLE se fait sur le drapeau du modele, pas sur un `or`.
+	# Un modele « avant facture » peut avoir les DEUX tables remplies : `terms`
+	# contient alors d'anciennes valeurs, et les vraies lignes vivent dans
+	# `payment_terms_before_invoice`. Iterer `terms` en premier rendait les
+	# mauvaises dates (mesure : modele avant-facture a Delivery Date +90, mais
+	# calcul a +20/+40/+60 depuis la facture).
+	_avant = terms_doc.get("template_payment_terms_before_invoice")
+	if _avant:
+		_rows = terms_doc.get("payment_terms_before_invoice") or []
+		if not _rows:
+			_rows = terms_doc.get("terms") or []
+	else:
+		_rows = terms_doc.get("terms") or terms_doc.get("payment_terms_before_invoice") or []
+
+	for d in _rows:
+		term_details = _gpd_payment_terms(
+			d, posting_date, grand_total, base_grand_total, bill_date, delivery_date
+		)
 		schedule.append(term_details)
 
 	return schedule

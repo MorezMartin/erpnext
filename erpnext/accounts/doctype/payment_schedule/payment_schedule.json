@@ -182,7 +182,7 @@
    "fieldname": "due_date_based_on",
    "fieldtype": "Select",
    "label": "Due Date Based On",
-   "options": "\nDay(s) after invoice date\nDay(s) after the end of the invoice month\nMonth(s) after the end of the invoice month",
+   "options": "Day(s) after invoice date\nDay(s) after the end of the invoice month\nMonth(s) after the end of the invoice month\nDay(s) after delivery date",
    "read_only": 1
   },
   {
@@ -190,7 +190,7 @@
    "fieldname": "credit_days",
    "fieldtype": "Int",
    "label": "Credit Days",
-   "non_negative": 1,
+   "non_negative": 0,
    "read_only": 1
   },
   {
@@ -198,7 +198,7 @@
    "fieldname": "credit_months",
    "fieldtype": "Int",
    "label": "Credit Months",
-   "non_negative": 1,
+   "non_negative": 0,
    "read_only": 1
   },
   {
@@ -231,5 +231,6 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
- "track_changes": 1
+ "track_changes": 1,
+ "_payment_terms_patch": "GATE-PAYMENT-TERMS-DELIVERY"
 }

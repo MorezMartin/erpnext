@@ -55,20 +55,22 @@
    "fieldname": "due_date_based_on",
    "fieldtype": "Select",
    "label": "Due Date Based On",
-   "options": "Day(s) after invoice date\nDay(s) after the end of the invoice month\nMonth(s) after the end of the invoice month"
+   "options": "Day(s) after invoice date\nDay(s) after the end of the invoice month\nMonth(s) after the end of the invoice month\nDay(s) after delivery date"
   },
   {
    "bold": 1,
    "depends_on": "eval:in_list(['Day(s) after invoice date', 'Day(s) after the end of the invoice month'], doc.due_date_based_on)",
    "fieldname": "credit_days",
    "fieldtype": "Int",
-   "label": "Credit Days"
+   "label": "Credit Days",
+   "non_negative": 0
   },
   {
    "depends_on": "eval:doc.due_date_based_on=='Month(s) after the end of the invoice month'",
    "fieldname": "credit_months",
    "fieldtype": "Int",
-   "label": "Credit Months"
+   "label": "Credit Months",
+   "non_negative": 0
   },
   {
    "fieldname": "section_break_6",
@@ -190,5 +192,6 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
- "track_changes": 1
+ "track_changes": 1,
+ "_payment_terms_patch": "GATE-PAYMENT-TERMS-DELIVERY"
 }
