@@ -92,7 +92,20 @@ def insert_so_time_log(tl_name):
 @frappe.whitelist()
 def sort_so_time_logs(so):
 	so_tls = frappe.db.get_all('Sales Order Timesheet Detail', {'parent': so}, ['start_datetime', 'end_datetime', 'name'])
-	sso_tls = sorted(so_tls, key=lambda item: (item['start_datetime'], item['end_datetime']))
+	# GATE-SO-TIMESHEET-SORT-FIX: un detail de timesheet sans from_time/to_time a
+	# start_datetime/end_datetime a NULL. Trier sur des tuples melangeant None et
+	# datetime leve TypeError et fait echouer tout le bouton « Mise a jour des
+	# articles ». On trie sur une cle qui ne vaut JAMAIS None : les lignes sans
+	# horodatage passent en tete, et `name` arbitre les egalites pour garder un
+	# ordre deterministe d'un appel a l'autre.
+	import datetime as _dt
+
+	def _sort_key(item):
+		debut = item.get('start_datetime') or _dt.datetime.min
+		fin = item.get('end_datetime') or _dt.datetime.min
+		return (debut, fin, item.get('name') or '')
+
+	sso_tls = sorted(so_tls, key=_sort_key)
 	n = 1
 	for sso_tl in sso_tls:
 		frappe.db.set_value('Sales Order Timesheet Detail', sso_tl['name'], 'idx', n)
