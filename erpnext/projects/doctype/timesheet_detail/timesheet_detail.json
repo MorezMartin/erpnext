@@ -18,6 +18,9 @@
   "project_details",
   "project",
   "project_name",
+  "sales_order",
+  "location_name",
+  "location",
   "column_break_2",
   "task",
   "section_break_6",
@@ -182,6 +185,26 @@
    "fieldname": "project_name",
    "fieldtype": "Data",
    "label": "Project Name",
+   "read_only": 1
+  },
+  {
+   "columns": 3,
+   "fieldname": "sales_order",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Sales Order",
+   "options": "Sales Order"
+  },
+  {
+   "fieldname": "location_name",
+   "fieldtype": "Link",
+   "label": "Nom de l'adresse",
+   "options": "Address"
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Text Editor",
+   "label": "Adresse",
    "read_only": 1
   },
   {
