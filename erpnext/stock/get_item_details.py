@@ -953,8 +953,13 @@ def is_within_valid_range(ctx: ItemDetailsCtx, tax) -> bool:
 def get_item_tax_map(*, doc: str | dict | Document, tax_template: str | None = None, as_json=True):
 	doc = parse_json(doc)
 	item_tax_map = {}
-	for t in (t for t in (doc.get("taxes") or []) if not t.get("set_by_item_tax_template")):
-		item_tax_map[t.get("account_head")] = t.get("rate")
+	# GATE-ITEM-TAX-MAP-V15-FIX
+	# v16 fusionnait ici les lignes de la table de taxes du document :
+	#   for t in (doc.get('taxes') or []): item_tax_map[t.account_head] = t.rate
+	# Deux lignes partageant un compte (TVA 10% collectee + TVA 10% logistique)
+	# s'ecrasaient : les articles qui ne declarent pas ce compte (acompte, alcools)
+	# etaient re-taxes, et l'acompte deduit deux fois. v15 ne fusionnait pas ;
+	# les lignes a taux explicite restent couvertes par _get_tax_rate -> tax.rate.
 
 	if tax_template:
 		template = frappe.get_cached_doc("Item Tax Template", tax_template)
