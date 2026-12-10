@@ -411,8 +411,13 @@ function date_label(frm) {
 }
 
 function undo_and_throw(frm, field, title, message) {
-	frm.doc[field] = "";
-	refresh_field(field);
+	// GATE-PARTY-NAME-NOT-WIPED-OK
+	// NE PAS vider le champ : sur un devis, `field` vaut `party_name` et cette
+	// fonction est appelee des que `company` n'est pas encore affecte. Vider
+	// faisait disparaitre la saisie de l'utilisateur (le tiers « se remplissait
+	// puis s'effacait »), sans le moindre message.
+	// On se contente de signaler le probleme : la valeur reste, l'utilisateur
+	// corrige `company` et le formulaire repart.
 	frappe.throw({ title, message });
 }
 

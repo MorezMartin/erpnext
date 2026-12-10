@@ -210,8 +210,14 @@ erpnext.selling.QuotationController = class QuotationController extends erpnext.
 			this.frm.fields_dict.party_name.get_query = function () {
 				return { query: "erpnext.controllers.queries.lead_query" };
 			};
-		} else if (this.frm.doc.quotation_to == "Prospect") {
-			this.frm.set_df_property("party_name", "label", "Prospect");
+		} else if (this.frm.doc.quotation_to) {
+			// GATE-PARTY-NAME-NOT-WIPED-OK
+			// Porte le commit amont 8d1abe860 « reset party search when Quotation
+			// To is not Customer or Lead ». Sans cela, `get_query` conserve la
+			// requete precedente (typiquement `lead_query`, qui interroge tabLead
+			// en dur) et un CRM Deal ne renvoie aucun resultat.
+			// Le libelle reste « Tiers » : le patch amont y ecrirait le nom du
+			// DocType, ce qui casserait l'habitude des utilisateurs.
 			this.frm.fields_dict.party_name.get_query = null;
 		}
 	}
