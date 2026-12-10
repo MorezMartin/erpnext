@@ -1,0 +1,533 @@
+{
+  "chantier": "patches-erpnext",
+  "contrat": ".gate/criteria-patches-erpnext.md",
+  "criteria_sha256": "2d0e8062dd130b290838d4ca92f7c43788b530604e0eb764d1b7aa62bad215bd",
+  "referentiel_patchs": "/opt/data/profiles/athena/cache/scratch/k8s-merge-79d/frappe/image (lecture seule)",
+  "ordre_reference": "frappe/image/Dockerfile, section COPY/exec /opt/patches (l.245-439)",
+  "doctrine": "1 patch = 1 commit ; seuls les patchs dont TOUS les fichiers cibles sont sous apps/erpnext|hrms|payments sont retenus ; multi-apps ou hors apps/ -> consigne",
+  "repos": [
+    {
+      "repo": "MorezMartin/erpnext",
+      "branche": "forge/patches-erpnext",
+      "branche_build": "version-16",
+      "base_sha_build": "8990c24e8eaf175f1030d6fa4ebcaed0e59d1679",
+      "head_forge": "968b76413d18664dabb1f96f388ba1e5cb1a28bc",
+      "nb_commits": 11
+    },
+    {
+      "repo": "MorezMartin/hrms",
+      "branche": "forge/patches-erpnext",
+      "branche_build": "version-16",
+      "base_sha_build": "316d83c5af8885dc6197ba1515039d7257e44e53",
+      "head_forge": "32ea0f03d31e22e5a0ea5c91a765c121faeb1f4d",
+      "nb_commits": 1
+    },
+    {
+      "repo": "MorezMartin/payments",
+      "branche": "forge/patches-erpnext",
+      "branche_build": "version-16",
+      "base_sha_build": "8df56cfe5386a65acbd3b144a3185d6373684ca6",
+      "head_forge": "11abe6cd9e13928d1660a72cb12731b9b683a686",
+      "nb_commits": 1
+    }
+  ],
+  "patchs": [
+    {
+      "patcher": "mail_locale_fix.py",
+      "app_cible": "mail",
+      "dockerfile_ligne": 245,
+      "statut": "hors-périmètre",
+      "raison": "argument positionnel mail/mail/stalwart/account.py ; app mail, hors erpnext/hrms/payments",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "suite_homepage_fix.py",
+      "app_cible": "suite",
+      "dockerfile_ligne": 250,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/suite/suite/hooks.py ; paquet patches-suite",
+      "fichiers_cibles": [
+        "apps/suite/suite/hooks.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "party_name_not_wiped_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 254,
+      "statut": "retenu",
+      "raison": "2 fichiers sous apps/erpnext/ (party.js, quotation.js) ; execute par le Dockerfile l.254",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/public/js/utils/party.js",
+        "apps/erpnext/erpnext/selling/doctype/quotation/quotation.js"
+      ],
+      "commit": "282e1483b78eda66cf67f11194a0279032c17d5a"
+    },
+    {
+      "patcher": "quotation_party_name_fix.py",
+      "app_cible": "aucune (Client Script en base)",
+      "dockerfile_ligne": 260,
+      "statut": "non-importable",
+      "raison": "le patcher n'ecrit aucun fichier : il installe un Client Script en base (mode build = validation du JS embarque). Aucun fichier cible sous apps/ a importer ; Dockerfile l.260",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "link_title_fallback_fix.py",
+      "app_cible": "frappe",
+      "dockerfile_ligne": 264,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/frappe/frappe/desk/search.py ; paquet patches-frappe",
+      "fichiers_cibles": [
+        "apps/frappe/frappe/desk/search.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "payment_terms_delivery_fix.py",
+      "app_cible": "erpnext + erpnext_france",
+      "dockerfile_ligne": 268,
+      "statut": "hors-périmètre",
+      "raison": "patcher multi-apps indivisible : terms JSON + accounts_controller.py (erpnext) ET erpnext_france/controllers/party.py + 4 JS erpnext_france. apps/erpnext_france n'est d'aucun paquet de la vague 1 et la fusion partielle casserait l'effet du patcher -> import reporte a l'arbitre architecte (doctrine contrat frappe, patcher indivisible)",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "payment_terms_cf_france_fix.py",
+      "app_cible": "erpnext_france",
+      "dockerfile_ligne": 279,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/erpnext_france/fixtures/custom_field.json (+ frappe/model/document.py) ; autre app, autre paquet ; Dockerfile l.279",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "item_tax_map_v15_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 287,
+      "statut": "retenu",
+      "raison": "cible unique apps/erpnext/stock/get_item_details.py ; Dockerfile l.287",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/stock/get_item_details.py"
+      ],
+      "commit": "9683bebf98a66522d0c1acbeea9efd9a46f55af3"
+    },
+    {
+      "patcher": "calendar_like_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 292,
+      "statut": "retenu",
+      "raison": "patcher a argument positionnel (chemin du sales_order.py erpnext) ; Dockerfile l.292",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/selling/doctype/sales_order/sales_order.py"
+      ],
+      "commit": "1a4c24adcf3c186d02f02013d43e012fde87d605"
+    },
+    {
+      "patcher": "session_expired_fix.py",
+      "app_cible": "frappe",
+      "dockerfile_ligne": 296,
+      "statut": "hors-périmètre",
+      "raison": "argument positionnel frappe/frappe/public/js/frappe/request.js ; paquet patches-frappe",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "open_count_perm_fix.py",
+      "app_cible": "frappe",
+      "dockerfile_ligne": 300,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/frappe/frappe/desk/notifications.py ; paquet patches-frappe",
+      "fichiers_cibles": [
+        "apps/frappe/frappe/desk/notifications.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "search_link_perm_fix.py",
+      "app_cible": "frappe",
+      "dockerfile_ligne": 304,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/frappe/frappe/desk/search.py (+ client.py) ; paquet patches-frappe",
+      "fichiers_cibles": [
+        "apps/frappe/frappe/desk/search.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "guest_cookie_fix.py",
+      "app_cible": "frappe",
+      "dockerfile_ligne": 307,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/frappe/frappe/auth.py ; paquet patches-frappe",
+      "fichiers_cibles": [
+        "apps/frappe/frappe/auth.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "uom_star_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 311,
+      "statut": "retenu",
+      "raison": "cible unique template print erpnext ; Dockerfile l.311",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/templates/print_formats/includes/item_table_qty.html"
+      ],
+      "commit": "d7776fa5c12a3bd18d2f2a1b27cd1a784c558d77"
+    },
+    {
+      "patcher": "timesheet_location_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 315,
+      "statut": "retenu",
+      "raison": "restaure 3 champs du doctype + handler JS, tous sous apps/erpnext/ ; Dockerfile l.315",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/projects/doctype/timesheet_detail/timesheet_detail.json",
+        "apps/erpnext/erpnext/projects/doctype/timesheet/timesheet.js"
+      ],
+      "commit": "e766b44e50909851b62f81262e359110abc31cc8"
+    },
+    {
+      "patcher": "sales_order_hr_sort_fix.py",
+      "app_cible": "hrms",
+      "dockerfile_ligne": 320,
+      "statut": "retenu",
+      "raison": "cible unique apps/hrms/hrms/hr/report/sales_order_hr/sales_order_hr.py ; Dockerfile l.320",
+      "fichiers_cibles": [
+        "apps/hrms/hrms/hr/report/sales_order_hr/sales_order_hr.py"
+      ],
+      "commit": "32ea0f03d31e22e5a0ea5c91a765c121faeb1f4d"
+    },
+    {
+      "patcher": "so_timesheet_sort_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 324,
+      "statut": "retenu",
+      "raison": "cible unique apps/erpnext/.../sales_order_timesheet_detail.py ; Dockerfile l.324",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/selling/doctype/sales_order_timesheet_detail/sales_order_timesheet_detail.py"
+      ],
+      "commit": "d4fe32acea5511134dd63c5a4b2184ef91eefb00"
+    },
+    {
+      "patcher": "quotation_url_encode_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": 328,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/crm/crm/fcrm/doctype/erpnext_crm_settings/erpnext_crm_settings.py ; paquet patches-crm",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "quotation_url_order_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": 332,
+      "statut": "hors-périmètre",
+      "raison": "meme fichier erpnext_crm_settings.py ; paquet patches-crm",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "contact_crm_dynamic_link_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": 336,
+      "statut": "hors-périmètre",
+      "raison": "cibles apps/crm/crm/api/contact.py + hooks.py ; paquet patches-crm",
+      "fichiers_cibles": [
+        "apps/crm/crm/api/contact.py",
+        "apps/crm/crm/hooks.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "crm_org_hierarchy_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": 341,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/crm/crm/permissions/org_hierarchy.py ; paquet patches-crm",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "perm_cond_parens_fix.py",
+      "app_cible": "frappe",
+      "dockerfile_ligne": 350,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/frappe/frappe/desk/reportview.py ; paquet patches-frappe",
+      "fichiers_cibles": [
+        "apps/frappe/frappe/desk/reportview.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "shipping_address_free_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 354,
+      "statut": "retenu",
+      "raison": "4 fichiers, tous sous apps/erpnext/ (backend + queries.js + quotation.js) ; Dockerfile l.354",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/controllers/accounts_controller.py",
+        "apps/erpnext/erpnext/public/js/queries.js",
+        "apps/erpnext/erpnext/public/js/utils/sales_common.js",
+        "apps/erpnext/erpnext/selling/doctype/quotation/quotation.js"
+      ],
+      "commit": "83e8f86561a3866297ece478b5215264fdcd46dd"
+    },
+    {
+      "patcher": "payment_request_portal_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 362,
+      "statut": "retenu",
+      "raison": "cible unique apps/erpnext/accounts/doctype/payment_request/payment_request.py ; Dockerfile l.362",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/accounts/doctype/payment_request/payment_request.py"
+      ],
+      "commit": "189566bfa5e60fcc2ff1328538c5b2b6a815865d"
+    },
+    {
+      "patcher": "payment_request_subs_portal_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 368,
+      "statut": "retenu",
+      "raison": "meme fichier payment_request.py (chaine apres portal) ; Dockerfile l.368",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/accounts/doctype/payment_request/payment_request.py"
+      ],
+      "commit": "0efea95dfe389d968a16c2b8457f8f0047ae2367"
+    },
+    {
+      "patcher": "payment_request_email_portal_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 374,
+      "statut": "retenu",
+      "raison": "meme fichier payment_request.py (chaine apres subs) ; Dockerfile l.374",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/accounts/doctype/payment_request/payment_request.py"
+      ],
+      "commit": "f61eaff02aeb2292980c094e11df9ac3b75cfab4"
+    },
+    {
+      "patcher": "stripe_checkout_swap_fix.py",
+      "app_cible": "payments",
+      "dockerfile_ligne": 379,
+      "statut": "retenu",
+      "raison": "cible unique apps/payments/payments/templates/pages/stripe_checkout.py ; Dockerfile l.379",
+      "fichiers_cibles": [
+        "apps/payments/payments/templates/pages/stripe_checkout.py"
+      ],
+      "commit": "11abe6cd9e13928d1660a72cb12731b9b683a686"
+    },
+    {
+      "patcher": "cart_delivery_label_fix.py",
+      "app_cible": "frappe + webshop",
+      "dockerfile_ligne": 385,
+      "statut": "hors-périmètre",
+      "raison": "patcher multi-apps (scss frappe + cart.js webshop) ; paquets patches-frappe / patches-webshop",
+      "fichiers_cibles": [
+        "apps/frappe/frappe/public/scss/website/index.scss"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "website_party_relink_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": 390,
+      "statut": "retenu",
+      "raison": "REL unique apps/erpnext/erpnext/portal/utils.py (user.py n'apparait que dans la docstring) ; Dockerfile l.390",
+      "fichiers_cibles": [
+        "apps/erpnext/erpnext/portal/utils.py"
+      ],
+      "commit": "968b76413d18664dabb1f96f388ba1e5cb1a28bc"
+    },
+    {
+      "patcher": "account_menu_dropdown_fix.py",
+      "app_cible": "frappe",
+      "dockerfile_ligne": 394,
+      "statut": "hors-périmètre",
+      "raison": "3 fichiers sous apps/frappe/ (navbar_login.html, website_settings.py, logout.html) ; paquet patches-frappe",
+      "fichiers_cibles": [
+        "apps/frappe/frappe/templates/includes/navbar/navbar_login.html"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "checkout_billing_address_fix.py",
+      "app_cible": "webshop",
+      "dockerfile_ligne": 398,
+      "statut": "hors-périmètre",
+      "raison": "cible unique apps/webshop/webshop/webshop/shopping_cart/cart.py ; paquet patches-webshop",
+      "fichiers_cibles": [
+        "apps/webshop/webshop/webshop/shopping_cart/cart.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "checkout_address_return_fix.py",
+      "app_cible": "webshop + frappe",
+      "dockerfile_ligne": 402,
+      "statut": "hors-périmètre",
+      "raison": "patcher multi-apps (cart.js/cart.py/address_card.html webshop + web_form frappe) ; paquets patches-webshop / patches-frappe",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "crm_deal_unlink_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": 415,
+      "statut": "hors-périmètre",
+      "raison": "cibles apps/crm/crm/deal_unlink.py + hooks.py ; paquet patches-crm",
+      "fichiers_cibles": [
+        "apps/crm/crm/deal_unlink.py",
+        "apps/crm/crm/hooks.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "crm_unlink_api_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": 420,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/crm/crm/api/doc.py ; paquet patches-crm",
+      "fichiers_cibles": [
+        "apps/crm/crm/api/doc.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "crm_bulk_delete_feedback_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": 424,
+      "statut": "hors-périmètre",
+      "raison": "cibles apps/crm/crm/api/doc.py + composants Vue ; paquet patches-crm",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "webshop_delivery_date_fix.py",
+      "app_cible": "webshop",
+      "dockerfile_ligne": 429,
+      "statut": "hors-périmètre",
+      "raison": "cibles apps/webshop (cart.js + shopping_cart/cart.py) ; paquet patches-webshop",
+      "fichiers_cibles": [
+        "apps/webshop/webshop/webshop/shopping_cart/cart.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "webshop_place_order_fix.py",
+      "app_cible": "webshop",
+      "dockerfile_ligne": 434,
+      "statut": "hors-périmètre",
+      "raison": "cible apps/webshop/webshop/webshop/shopping_cart/cart.py ; paquet patches-webshop",
+      "fichiers_cibles": [
+        "apps/webshop/webshop/webshop/shopping_cart/cart.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "suite_website_user_guard_fix.py",
+      "app_cible": "suite + frappe",
+      "dockerfile_ligne": 439,
+      "statut": "hors-périmètre",
+      "raison": "patcher multi-apps (suite/api/account.py, hooks.py, www/suite.py + frappe/apps.py) ; paquets patches-suite / patches-frappe",
+      "fichiers_cibles": [
+        "apps/suite/suite/hooks.py"
+      ],
+      "commit": null
+    },
+    {
+      "patcher": "crm_deal_lead_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": "non execute (Dockerfile.light)",
+      "statut": "hors-périmètre",
+      "raison": "cible apps/crm/fcrm/doctype/crm_deal/crm_deal.py ; Server Script cote pod, paquet patches-crm",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "crm_lead_email_deal_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": "non execute (Dockerfile.light)",
+      "statut": "hors-périmètre",
+      "raison": "cible apps/crm/crm/utils/__init__.py (+ frappe receive.py) ; paquet patches-crm",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "crm_spam_chain_fix.py",
+      "app_cible": "crm",
+      "dockerfile_ligne": "non execute (Dockerfile.light)",
+      "statut": "hors-périmètre",
+      "raison": "cible apps/crm/crm/deal_spam.py + hooks.py ; paquet patches-crm",
+      "fichiers_cibles": [],
+      "commit": null
+    },
+    {
+      "patcher": "party_name_query_reset_fix.py",
+      "app_cible": "erpnext",
+      "dockerfile_ligne": null,
+      "statut": "non-importable",
+      "raison": "present dans le referentiel mais PAS execute par le Dockerfile compagnon : Dockerfile.light l.170 le declare remplace par party_name_not_wiped_fix (meme zone de quotation.js). Aucun effet de build a importer ; l'importer doublerait le correctif",
+      "fichiers_cibles": [],
+      "commit": null
+    }
+  ],
+  "assets_non_fix": [
+    {
+      "fichier": "superpdp_provider.py",
+      "cible": "apps/erpnext_einvoicing/.../providers/super_pdp_provider.py",
+      "statut": "hors-périmètre",
+      "raison": "copie dans erpnext_einvoicing ; paquet einvoicing-reel"
+    },
+    {
+      "fichier": "facturx.py",
+      "cible": "apps/erpnext_einvoicing/.../utils/facturx.py",
+      "statut": "hors-périmètre",
+      "raison": "copie dans erpnext_einvoicing ; paquet einvoicing-reel"
+    },
+    {
+      "fichier": "einvoicing_failed_flow.py",
+      "cible": "apps/erpnext_einvoicing/.../einvoicing_failed_flow.py",
+      "statut": "hors-périmètre",
+      "raison": "copie dans erpnext_einvoicing ; paquet einvoicing-reel"
+    },
+    {
+      "fichier": "suite_mail_stubs.py",
+      "cible": "apps/suite/ (stubs/alias)",
+      "statut": "hors-périmètre",
+      "raison": "paquet patches-suite"
+    },
+    {
+      "fichier": "suite_cloud_mail_stubs.py",
+      "cible": "apps/suite_cloud/ + apps/suite/",
+      "statut": "hors-périmètre",
+      "raison": "paquet patches-suite (suite_cloud non forke)"
+    },
+    {
+      "fichier": "suite_mail_reverse_stubs.py",
+      "cible": "apps/suite/ + apps/suite_cloud/",
+      "statut": "hors-périmètre",
+      "raison": "paquet patches-suite"
+    },
+    {
+      "fichier": "gevent_patch.py",
+      "cible": "gunicorn/gevent (runtime)",
+      "statut": "non-importable",
+      "raison": "fragment d'env Python, aucun fichier d'app cible"
+    },
+    {
+      "fichier": "check_assets.py",
+      "cible": "verification post-build",
+      "statut": "non-importable",
+      "raison": "outil de verification image, pas un patch de code"
+    }
+  ],
+  "bilan": {
+    "total_fix_py": 42,
+    "retenus": 13,
+    "hors_perimetre": 27,
+    "non_importables": 2
+  }
+}
