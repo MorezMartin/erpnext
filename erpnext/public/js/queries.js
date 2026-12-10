@@ -99,6 +99,18 @@ $.extend(erpnext.queries, {
 		}
 	},
 
+	// GATE-SHIPPING-ADDRESS-FREE-OK
+	// Adresse de LIVRAISON libre : aucun filtre client. Utilisee uniquement par
+	// les champs shipping_address_name des documents de vente. Les autres
+	// champs (customer_address, supplier_address, dispatch_address_name)
+	// continuent d'utiliser address_query, qui reste filtree.
+	free_address_query: function (doc) {
+		return {
+			query: "frappe.contacts.doctype.address.address.address_query",
+			filters: {},
+		};
+	},
+
 	company_address_query: function (doc) {
 		if (!doc.company) {
 			cur_frm.scroll_to_field("company");
