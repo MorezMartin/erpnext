@@ -790,7 +790,9 @@ def make_payment_request(**args):
 				"party_account_currency": party_account_currency,
 				"grand_total": grand_total,
 				"mode_of_payment": args.mode_of_payment,
-				"email_to": args.recipient_id or ref_doc.owner,
+				# GATE-PAYMENT-REQ-EMAIL : en portail, le owner de la commande est
+				# Administrator -> receipt_email=Administrator rejete par Stripe.
+				"email_to": args.recipient_id or (frappe.session.user if is_portal_payment else ref_doc.owner),
 				"subject": _("Payment Request for {0}").format(args.dn),
 				"message": gateway_account.get("message") or get_dummy_message(ref_doc),
 				"reference_doctype": ref_doc.doctype,
