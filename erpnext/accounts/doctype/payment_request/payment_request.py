@@ -772,7 +772,13 @@ def make_payment_request(**args):
 			party_account = get_party_account(party_type, ref_doc.get(party_type.lower()), ref_doc.company)
 			party_account_currency = get_account_currency(party_account)
 
-		subscription_plans = get_subscription_details(ref_doc.doctype, ref_doc.name)
+		# GATE-PAYMENT-REQ-SUBS : un article de panier n'a jamais d'abonnement, et
+		# get_subscription_details relit le document en permissions SYSTEME
+		# (frappe.has_permission(..., throw=True), payment_request.py:1143) : le role
+		# Customer n'a pas `read` sur Sales Order -> 403 sur SA propre commande.
+		# Neutralise dans la branche portail seulement ; le flux staff (abonnements
+		# legitimes) garde l'appel intact.
+		subscription_plans = [] if is_portal_payment else get_subscription_details(ref_doc.doctype, ref_doc.name)
 		pr.update(
 			{
 				"payment_gateway_account": gateway_account.get("name"),
