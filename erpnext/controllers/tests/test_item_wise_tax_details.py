@@ -536,3 +536,74 @@ class TestTaxesAndTotals(ERPNextTestSuite):
 		]
 
 		self.assertEqual(actual_values, expected_values)
+
+	@change_settings("Buying Settings", {"allow_multiple_items": 1})
+	def test_actual_tax_row_skips_item_wise_tax_validation(self):
+		"""
+		A tax row switched to "Actual" carries a manually entered amount that no
+		longer matches the item-wise breakup computed from its previous rate. The
+		breakup validation must skip Actual rows instead of raising "Item Wise Tax
+		Details do not match" (upstream frappe/erpnext#57266).
+
+		Scenario: net 57.10 at 10% gives a 5.71 breakup, then a second item brings
+		the net to 64.97 and the tax row is entered manually at 6.40. The retained
+		breakup still totals 5.71, a 0.69 difference that used to be reported as a
+		mismatch. The document must save and the grand total must be the net total
+		plus the entered tax.
+		"""
+		doc = frappe.get_doc(
+			{
+				"doctype": "Purchase Invoice",
+				"supplier": "_Test Supplier",
+				"company": "_Test Company",
+				"currency": "INR",
+				"conversion_rate": 1,
+				"items": [
+					{
+						"item_code": "_Test Item",
+						"qty": 1,
+						"rate": 57.10,
+						"warehouse": "Stores - _TC",
+						"expense_account": "Cost of Goods Sold - _TC",
+						"cost_center": "_Test Cost Center - _TC",
+					}
+				],
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": "_Test Account VAT - _TC",
+						"cost_center": "_Test Cost Center - _TC",
+						"description": "VAT",
+						"rate": 10,
+					}
+				],
+			}
+		)
+		doc.save()
+
+		# 10% of 57.10, kept as the breakup of the row that becomes Actual
+		self.assertEqual(doc.taxes[0].tax_amount, 5.71)
+
+		doc.append(
+			"items",
+			{
+				"item_code": "_Test Item",
+				"qty": 1,
+				"rate": 7.87,
+				"warehouse": "Stores - _TC",
+				"expense_account": "Cost of Goods Sold - _TC",
+				"cost_center": "_Test Cost Center - _TC",
+			},
+		)
+
+		tax = doc.taxes[0]
+		tax.charge_type = "Actual"
+		tax.tax_amount = 6.40
+		# keep the breakup computed with the previous rate: 5.71 != 6.40
+		tax.dont_recompute_tax = 1
+
+		doc.save()
+
+		self.assertEqual(flt(sum(row.amount for row in doc.item_wise_tax_details), 2), 5.71)
+		self.assertEqual(doc.net_total, 64.97)
+		self.assertEqual(doc.grand_total, flt(doc.net_total + 6.40, 2))

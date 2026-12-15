@@ -540,7 +540,8 @@ class calculate_taxes_and_totals:
 
 		for idx, d in enumerate(self.doc._item_wise_tax_details):
 			tax = d.get("tax")
-			if not tax or (tax.get("charge_type") == "Actual" and d.rate == 0):
+			# GATE-TVA-ACTUAL: Actual rows carry manual amounts; skip breakup validation (upstream frappe/erpnext#57266)
+			if not tax or tax.get("charge_type") == "Actual":
 				continue
 
 			tax._total_tax_breakup += d.amount or 0
