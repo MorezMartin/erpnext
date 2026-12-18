@@ -4,6 +4,11 @@
 // Keep these in sync with QI_INCOMING_PURPOSES / QI_OUTGOING_PURPOSES /
 // stock_entry_row_requires_inspection in controllers/stock_controller.py.
 erpnext.stock = erpnext.stock || {};
+// Pricing refreshes are debounced: a grid edit fires several pricing triggers in a row
+// (qty, conversion factor, price list, rate), and each of them used to post the whole
+// document to the server.
+const PRICING_RULE_DEBOUNCE_MS = 250;
+
 erpnext.stock.qi_incoming_purposes = [
 	"Material Receipt",
 	"Repack",
@@ -2158,7 +2163,8 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 				},
 			});
 		} else {
-			this.apply_pricing_rule();
+			// the re-application is batched: hand its promise back to the caller
+			return this.apply_pricing_rule();
 		}
 	}
 
@@ -2199,10 +2205,16 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 			return;
 		}
 
-		var me = this;
-		var args = this._get_args(item);
-		if (!(args.items && args.items.length)) {
-			if (calculate_taxes_and_totals) me.calculate_taxes_and_totals();
+		// Values written back from a pricing response must not queue another refresh:
+		// that is what turned a response into a new salvo of calls.
+		if (this._pricing_rule_applying) {
+			if (calculate_taxes_and_totals) this.calculate_taxes_and_totals();
+			return;
+		}
+
+		const rows = item ? [item] : this.frm.doc.items || [];
+		if (!rows.some((row) => row && row.item_code)) {
+			if (calculate_taxes_and_totals) this.calculate_taxes_and_totals();
 			return;
 		}
 
@@ -2210,21 +2222,99 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 		if (this.frm.doc.__onload?.load_after_mapping) {
 			// Calculate totals even though pricing rule is not applied.
 			// `apply_pricing_rule` is triggered due to change in data which most likely contributes to Total.
-			if (calculate_taxes_and_totals) me.calculate_taxes_and_totals();
+			if (calculate_taxes_and_totals) this.calculate_taxes_and_totals();
 			return;
 		}
 
-		return this.frm.call({
+		if (!this._pricing_rule_queue) {
+			this._pricing_rule_queue = new Map();
+		}
+
+		if (item) {
+			// last value of the row wins: the server always reads the row from the doc
+			this._pricing_rule_queue.set(item.name, item);
+		} else {
+			this._pricing_rule_doc_wide = true;
+		}
+
+		return this._queue_pricing_rule_refresh();
+	}
+
+	_queue_pricing_rule_refresh() {
+		const me = this;
+
+		if (!this._pricing_rule_refresh) {
+			this._pricing_rule_refresh = new Promise((resolve) => {
+				this._pricing_rule_resolve = resolve;
+			});
+		}
+
+		if (!this._pricing_rule_timer) {
+			this._pricing_rule_timer = setTimeout(() => {
+				me._pricing_rule_timer = null;
+				me._send_pricing_rule_refresh();
+			}, PRICING_RULE_DEBOUNCE_MS);
+		}
+
+		return this._pricing_rule_refresh;
+	}
+
+	_send_pricing_rule_refresh() {
+		const me = this;
+		const resolve = this._pricing_rule_resolve;
+		this._pricing_rule_refresh = null;
+		this._pricing_rule_resolve = null;
+
+		const rows = this._pricing_rule_queue ? Array.from(this._pricing_rule_queue.values()) : [];
+		// The first refresh of a document prices every row, which is how the cross-row
+		// rules resolve; the next ones only carry the rows the user touched.
+		const doc_wide = Boolean(this._pricing_rule_doc_wide) || !this._pricing_rule_scope_primed;
+		const needs_full_doc = Boolean(this._pricing_rule_needs_full_doc);
+
+		if (this._pricing_rule_queue) this._pricing_rule_queue.clear();
+		this._pricing_rule_doc_wide = false;
+
+		const done = () => resolve && resolve();
+		const priced_rows = doc_wide ? null : rows;
+		const args = this._get_args(priced_rows);
+
+		if (!(args.items && args.items.length)) {
+			done();
+			return;
+		}
+
+		const request = this.frm.call({
 			method: "erpnext.accounts.doctype.pricing_rule.pricing_rule.apply_pricing_rule",
-			args: { args: args, doc: me.frm.doc },
+			args: { args: args, doc: this._get_pricing_rule_doc(doc_wide, needs_full_doc, priced_rows) },
 			callback: function (r) {
 				if (!r.exc && r.message) {
 					me._set_values_for_item_list(r.message);
-					if (item) me.set_gross_profit(item);
+					rows.forEach((row) => me.set_gross_profit(row));
 					if (me.frm.doc.apply_discount_on) me.frm.trigger("apply_discount_on");
 				}
 			},
 		});
+
+		this._pricing_rule_scope_primed = true;
+
+		if (request && typeof request.then === "function") {
+			request.then(done, done);
+		} else {
+			done();
+		}
+	}
+
+	_get_pricing_rule_doc(doc_wide, needs_full_doc, rows) {
+		// Parent projection: conditions read parent fields, cross-row rules read the
+		// rows. Serialising every child table of the form on each trigger was the payload
+		// half of the freeze, and the rows nobody priced do not need to travel.
+		const doc = Object.assign({}, this.frm.doc);
+
+		if (!doc_wide && !needs_full_doc) {
+			doc.items = (rows || []).slice();
+		}
+
+		return doc;
 	}
 
 	_get_args(item) {
@@ -2311,7 +2401,9 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 		};
 
 		if (item) {
-			append_item(item);
+			$.each(Array.isArray(item) ? item : [item], function (i, d) {
+				append_item(d);
+			});
 		} else {
 			$.each(this.frm.doc["items"] || [], function (i, d) {
 				append_item(d);
@@ -2321,6 +2413,19 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 	}
 
 	_set_values_for_item_list(children) {
+		// Writing the response back re-enters the grid: without this guard the fields it
+		// sets fire their own pricing triggers, each of them queuing a new refresh.
+		const was_applying = this._pricing_rule_applying;
+		this._pricing_rule_applying = true;
+
+		try {
+			this._write_pricing_values(children);
+		} finally {
+			this._pricing_rule_applying = was_applying;
+		}
+	}
+
+	_write_pricing_values(children) {
 		const items_rule_dict = {};
 
 		for (const child of children) {
@@ -2370,6 +2475,8 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 			}
 
 			if (child.apply_rule_on_other_items && JSON.parse(child.apply_rule_on_other_items).length) {
+				// a rule that spans rows needs the whole document on the next refresh
+				this._pricing_rule_needs_full_doc = true;
 				items_rule_dict[child.name] = child;
 			}
 		}

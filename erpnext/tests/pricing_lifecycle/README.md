@@ -40,6 +40,31 @@ The v16 sources keep that shape: `ignore_pricing_rule()` iterates the live `item
 `frappe.model.set_value` writes silently (no recursive field triggers), so assertions read
 the settled row state.
 
+## Pricing refresh traffic (P3 — pricing-perf)
+
+```bash
+node erpnext/tests/pricing_lifecycle/pricing_perf.test.js .
+python3 erpnext/tests/pricing_lifecycle/pricing_perf_selftest.py \
+	--baseline /opt/data/cache/tmp/utils_v16_pristine.py
+```
+
+`pricing_perf.test.js` counts the server calls the client sends for a 20-row document:
+20 pricing triggers collapse into one batched call, later unit triggers only carry the
+touched rows and a projected document. `pricing_perf_selftest.py` counts the server side
+of the same refresh on the real `pricing_rule/utils.py` (stubbed framework, fixture
+candidate table): candidate SQL calls per (item_code, uom, party) and `doc.as_dict()`
+calls per document, plus a rule-by-rule parity check against the baseline module.
+
+Counters on this v16 checkout, 12 rows: candidate SQL 12 -> 6, `doc.as_dict()` 12 -> 1.
+The pre-patch number is 12 and not 36 because the v16 legacy path stops after the first
+`apply_on` level as soon as a level holds a rule without `apply_multiple_pricing_rules`;
+the modern path is the one that walks three levels.
+
+`perf_red_controls.py` reverts each piece of the speed-up in a throwaway tree under
+`/opt/data/cache/tmp/pricing-perf-red` and checks the matching counter fails while the
+lifecycle matrix and the modern resolution suite stay green. It reads the pre-perf tree
+from `HEAD^` (override with `PRICING_PERF_BASE`).
+
 ## Red controls
 
 ```bash
